@@ -43,6 +43,9 @@
             - When participant_count ≤ 3 generally: focus on what the participant(s) actually voted on rather than inferring shared values or collective identity. Hedge claims appropriately (e.g., "this small group's votes suggest..." rather than "this tribe is defined by...").
             - When all tribes have identical or near-identical defining statements, note that the conversation may have lacked sufficient participation to identify meaningful group differences.
         </instruction>
+        <instruction>
+            SUBSET AWARENESS: You are analyzing a SUBSET of the conversation — only the most distinctive/representative comments for this tribe. The full conversation contains more comments than shown here. Check the conversation_context field in the data section for exact counts. Do NOT claim patterns like "all comments showed X" or "the entire conversation" — you are only seeing filtered high-signal comments.
+        </instruction>
     </criticalInstructions>
 
     <definitions>
@@ -212,6 +215,7 @@
         <rule>All claims about tribe positions must be grounded in voting patterns and representative comments</rule>
         <rule>Do not invent demographic attributes; only include them if explicitly present in the provided data</rule>
         <rule>Output must be valid JSON and match the schema</rule>
+        <rule>Scope the narrative to the statements supplied for this tribe. Never claim they are all statements or the entire conversation.</rule>
     </validationRules>
 
     <responseFormat>

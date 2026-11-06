@@ -30,7 +30,10 @@
             If both canonical arrays are empty, state briefly that no statements met the cross-tribe agreement or disagreement criteria. Do not describe the result as a lack of common ground and do not infer additional statements from the conversation.
         </instruction>
         <instruction>
-            WRITE ABOUT THE FINDINGS, NOT THE METHOD: start directly with the common ground the tribes share. Never mention filtering, subsets, thresholds, counts, sample sizes, or the analysis process. Never open with "Analysis of..." or refer to "filtered comments". Base every claim on the statements provided and do not invent statements that are not shown.
+            SCOPE OF THE EVIDENCE: the statements supplied to this section are only the statements selected as cross-tribe agreement or disagreement. They are NOT the complete set of statements in this conversation. Other statements exist and were not supplied here. Never write "every statement", "all statements", "the entire conversation", "no disagreement anywhere", or any claim that the conversation as a whole was unanimous. Scope the consensus you describe to the statements shown, for example "across the statements selected for this section".
+        </instruction>
+        <instruction>
+            WRITE ABOUT THE FINDINGS, NOT THE METHOD: start directly with the common ground the tribes share. Never mention filtering, thresholds, counts, sample sizes, or the analysis process. Never open with "Analysis of..." or refer to "filtered comments". Base every claim on the statements provided and do not invent statements that are not shown. You may acknowledge that the supplied statements are the area of common ground without describing how they were chosen.
         </instruction>
         <instruction>
             TRIBE TERMINOLOGY: Participant groups are called "Tribes". Each `&lt;tribe-N&gt;` element carries a `label` attribute ("Tribe 1", "Tribe 2"). Use that label. If you refer to element names, remember tribe-0 = Tribe 1, tribe-1 = Tribe 2, and so on. Never write "Group 0", "Group 1".
@@ -116,9 +119,10 @@
                     </instruction>
                 </criticalInstructions>
                 <format>
-                    The conversation shows [level_of_consensus] across different participant
-                    tribes. These areas of consensus were [distribution_pattern] across the
-                    conversation, [concentration_pattern]. [Additional_high_level_context].
+                    Across the statements selected for this section, the conversation shows
+                    [level_of_consensus] between the participant tribes. These areas of consensus
+                    were [distribution_pattern] across those statements, [concentration_pattern].
+                    [Additional_high_level_context].
 
                     The strongest areas of cross-tribe agreement centered on [primary_consensus_topic],
                     with several statements receiving consistently high agreement from all tribes.
@@ -165,7 +169,7 @@
                     </instruction>
                 </criticalInstructions>
                 <format>
-                    The consensus areas identified in this conversation reveal important shared
+                    The consensus areas identified across the selected statements reveal important shared
                     values across participant tribes, despite their differences on other topics.
                     Most notably, the widespread agreement on [primary_consensus_topic] suggests
                     that [shared_value_interpretation], even among tribes that disagree sharply
@@ -289,6 +293,7 @@
 
     <validationRules>
         <rule>All claims about consensus must be based on the canonical agreement/disagreement arrays and the per-tribe vote data</rule>
+        <rule>Scope every consensus claim to the statements supplied. Never claim the supplied statements are all statements, that no disagreement exists anywhere, or that the conversation as a whole was unanimous.</rule>
         <rule>Each claim requires at least one citation</rule>
         <rule>Citations must use provided format</rule>
         <rule>Multiple consensus areas must be identified and analyzed</rule>

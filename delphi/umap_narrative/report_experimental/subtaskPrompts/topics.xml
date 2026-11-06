@@ -37,6 +37,12 @@
             unanimity, or vote percentages. Write about what the statements say, not about how they
             were received.
         </instruction>
+        <instruction>
+            SCOPE OF THE EVIDENCE: the statements supplied are the statements grouped into this
+            topic, not every statement in the conversation. Never write "every statement", "all
+            statements" or "the entire conversation". Scope what you describe to this topic's
+            statements.
+        </instruction>
     </criticalInstructions>
 
     <definitions>
@@ -209,6 +215,7 @@
         <rule>Citations must use provided format</rule>
         <rule>No group, tribe or cohort may be named or compared</rule>
         <rule>No percentages, vote counts, consensus or division language in the text</rule>
+        <rule>Scope the narrative to this topic's statements. Never claim they are all statements or the entire conversation.</rule>
     </validationRules>
 
     <responseFormat>

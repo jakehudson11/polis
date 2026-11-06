@@ -2180,7 +2180,11 @@ class BatchReportGenerator:
                         (
                             f"The conversation contains {total_comments} total comments. "
                             f"This section uses exactly the {filtered_count} canonical statements selected "
-                            "for the Agora results page. Do not add or substitute statements."
+                            "for the Agora results page, which are a SUBSET of those comments. Do not add or "
+                            "substitute statements. These statements are the evidence for this section only: "
+                            "do not describe them as all statements, do not claim that no disagreement or "
+                            "uncertainty exists elsewhere, and do not claim the conversation as a whole was "
+                            "unanimous. Scope every claim to the selected statements."
                         )
                         if is_canonical_topic
                         else (
@@ -2189,7 +2193,9 @@ class BatchReportGenerator:
                             f"Only {filtered_count} comments are shown here because they met the filter criteria: "
                             f"{filter_descriptions.get(topic.get('filter_type'), 'filtered comments')}. "
                             f"Do NOT make claims about 'all comments' or 'the entire conversation' — "
-                            f"you are only seeing the {filtered_count} comments that passed this specific filter."
+                            f"you are only seeing the {filtered_count} comments that passed this specific filter. "
+                            f"Do not claim that no disagreement or uncertainty exists elsewhere, and scope "
+                            f"every claim to the comments supplied."
                         )
                     )
                     if topic.get('filter_type') == 'agora_selected_group_consensus':

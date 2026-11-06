@@ -44,10 +44,12 @@
             If the defining statements do not share one theme, choose a title that captures the underlying value or outlook tying the strongest statements together — not one specific policy detail from a single statement. For example, prefer "Local Control Advocates" over "Community Land Trust Supporters" when land trusts are only one of several local-control statements.
         </instruction>
         <instruction>
-            SMALL POPULATION HANDLING: Check the participant_count for this tribe in the data payload.
-            - When participant_count is 1: this "tribe" is one person. Avoid collective labels like "Advocates" or "Supporters". Use a title that reflects an individual viewpoint rather than a group identity (e.g., "Individual Pro-Market Voice" rather than "Market-Based Advocates").
-            - When participant_count is 2 or 3: temper the title to reflect the small size. Avoid implying a broad movement or strong collective identity.
-            - When participant_count ≤ 3 and the tribe's defining statements overlap heavily with other tribes, use a more generic or tentative title rather than implying a distinct identity that the data does not support.
+            SIZE-NEUTRAL TITLES: the number of people in a tribe is never part of its name. Never
+            include size words or references in the title — no "Small Group", "Large Group",
+            "Individual", "Solo", "Few Participants", "Three Participants", numbers or counts. A
+            one-person tribe and a fifty-person tribe with the same outlook should receive the same
+            style of title. Describe what the tribe distinctively supports, rejects or avoids; leave
+            how many people it contains to the narrative.
         </instruction>
     </criticalInstructions>
 
@@ -96,6 +98,7 @@
         <rule>Must be 3-5 words</rule>
         <rule>Must be a phrase, not a sentence</rule>
         <rule>No numbers, no punctuation, no citations</rule>
+        <rule>Must not describe how many participants the tribe has</rule>
         <rule>Must reflect tribe characteristics supported by the provided voting patterns and representative comments</rule>
     </validationRules>
 

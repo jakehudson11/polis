@@ -27,6 +27,11 @@ BATCH_SCRIPT = os.path.join(
 )
 
 
+def normalize_whitespace(text):
+    """Collapse XML/markdown line wrapping so a phrase can be asserted as one string."""
+    return re.sub(r"\s+", " ", text)
+
+
 def test_get_comments_by_conversation_excludes_removed(monkeypatch):
     captured = {}
 
@@ -187,3 +192,81 @@ def test_tribe_characteristics_use_repness_with_a_significance_gate():
     assert "above_floor = [item for item in candidates if item[\"ratio\"] >= TRIBE_CHARACTERISTIC_RATIO]" in source
     assert "\"significant\": best_z > TRIBE_CHARACTERISTIC_Z" in source
     assert "qualifying = [item for item in above_floor if item[\"significant\"]]" in source
+
+
+def test_system_prompt_requires_every_section_to_stay_in_scope():
+    """Narratives only ever see one section's statements; the system prompt must say so."""
+    with open(os.path.join(PROMPT_DIR, "..", "system.xml"), encoding="utf-8") as handle:
+        prompt = normalize_whitespace(handle.read())
+
+    assert "SCOPE DISCIPLINE" in prompt
+    assert "never the whole population of statements" in prompt
+    assert "Never describe them as \"every statement\"" in prompt
+    # The old wording told the model it was scanning the full conversation.
+    assert "Always scan full conversation data" not in prompt
+
+
+def test_global_narratives_are_scoped_to_the_supplied_statements():
+    """A selected subset must never be reported as the whole statement pool."""
+    for filename in ("group_informed_consensus.xml", "groups.xml", "uncertainty.xml"):
+        with open(os.path.join(PROMPT_DIR, filename), encoding="utf-8") as handle:
+            prompt = normalize_whitespace(handle.read())
+
+        assert "SCOPE OF THE EVIDENCE" in prompt, filename
+        assert "NOT the complete set of statements" in prompt, filename
+        assert "Scope" in prompt, filename
+
+
+def test_group_consensus_never_claims_whole_conversation_unanimity():
+    with open(os.path.join(PROMPT_DIR, "group_informed_consensus.xml"), encoding="utf-8") as handle:
+        prompt = handle.read()
+
+    assert "no disagreement anywhere" in prompt
+    assert "Across the statements selected for this section" in prompt
+    assert "The conversation shows [level_of_consensus]" not in prompt
+
+
+def test_group_divisions_and_uncertainty_open_with_the_selected_statements():
+    for filename, opener in (
+        ("groups.xml", "Across the statements selected for this section"),
+        ("uncertainty.xml", "Across the statements selected for this section"),
+    ):
+        with open(os.path.join(PROMPT_DIR, filename), encoding="utf-8") as handle:
+            prompt = handle.read()
+
+        assert opener in prompt, filename
+
+
+def test_topic_and_tribe_prompts_state_they_see_a_subset():
+    expectations = {
+        "topics.xml": "SCOPE OF THE EVIDENCE",
+        "tribe_insights.xml": "SUBSET AWARENESS",
+    }
+    for filename, marker in expectations.items():
+        with open(os.path.join(PROMPT_DIR, filename), encoding="utf-8") as handle:
+            prompt = normalize_whitespace(handle.read())
+
+        assert marker in prompt, filename
+        assert "entire conversation" in prompt, filename
+
+
+def test_tribe_titles_never_encode_tribe_size():
+    """Tribe size belongs in the narrative, not in the generated title."""
+    with open(os.path.join(PROMPT_DIR, "tribe_title.xml"), encoding="utf-8") as handle:
+        prompt = handle.read()
+
+    assert "SIZE-NEUTRAL TITLES" in prompt
+    assert "participant_count" not in prompt
+    assert "SMALL POPULATION HANDLING" not in prompt
+    # The narrative prompts still carry the small-population guidance.
+    with open(os.path.join(PROMPT_DIR, "tribe_characteristics.xml"), encoding="utf-8") as handle:
+        assert "SMALL POPULATION HANDLING" in handle.read()
+
+
+def test_canonical_narrative_context_states_the_selection_is_a_subset():
+    with open(BATCH_SCRIPT, encoding="utf-8") as handle:
+        source = handle.read()
+
+    assert "which are a SUBSET of those comments" in source
+    assert "do not claim the conversation as a whole was" in source
+    assert "Do not claim that no disagreement or uncertainty exists elsewhere" in source

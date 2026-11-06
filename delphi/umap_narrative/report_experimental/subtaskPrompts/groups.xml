@@ -23,6 +23,13 @@
             provided and do not invent statements that are not shown.
         </instruction>
         <instruction>
+            SCOPE OF THE EVIDENCE: the statements supplied to this section are only the statements
+            selected as the group's most evenly split. They are NOT the complete set of statements
+            in this conversation. Never write "every statement", "all statements", "the entire
+            conversation", or imply these are the only or most important divisions in the survey.
+            Scope the divisions you describe to the statements shown.
+        </instruction>
+        <instruction>
             CANONICAL STATEMENTS: when `group_division_statements_json` is present, it lists exactly
             the statements this section reports on. Do not add, drop, re-rank, or substitute
             statements.
@@ -120,9 +127,10 @@
                     </instruction>
                 </criticalInstructions>
                 <format>
-                    The group is most divided on [theme], where participants split over
-                    [the_competing_considerations]. Support for [position] reflected [concern],
-                    while opposition centred on [different_concern]. [Additional_insight].
+                    Across the statements selected for this section, the group is most divided on
+                    [theme], where participants split over [the_competing_considerations]. Support
+                    for [position] reflected [concern], while opposition centred on
+                    [different_concern]. [Additional_insight].
 
                     [Additional_theme_if_relevant]. [Description_of_how_the_group_leans_or_remains_split].
                 </format>
@@ -216,6 +224,7 @@
 
     <validationRules>
         <rule>All claims must be based on statements in this section</rule>
+        <rule>Scope every division claim to the statements supplied. Never claim they are all statements or the only divisions in the survey.</rule>
         <rule>Each claim requires at least one citation</rule>
         <rule>Citations must use provided format</rule>
         <rule>Never claim a tribe's position without per-tribe counts that support it</rule>

@@ -22,6 +22,13 @@
             TRIBE TERMINOLOGY: Participant groups are called "Tribes". Each `&lt;tribe-N&gt;` element carries a `label` attribute ("Tribe 1", "Tribe 2"). Use that label. If you refer to element names, remember tribe-0 = Tribe 1, tribe-1 = Tribe 2, and so on. Never write "Group 0", "Group 1".
         </instruction>
         <instruction>
+            SCOPE OF THE EVIDENCE: the statements supplied to this section are only the statements
+            selected as the group's points of uncertainty. They are NOT the complete set of
+            statements in this conversation. Never write "every statement", "all statements", "the
+            entire conversation", or imply the rest of the survey had no uncertainty. Scope the
+            uncertainty you describe to the statements shown.
+        </instruction>
+        <instruction>
             CANONICAL AGORA SELECTION: When `uncertainty_statements_json` is supplied, it is the authoritative list of statements selected for the Agora results page's Points of Uncertainty card. Use exactly those statements, in the order shown. Do not independently filter, rank, replace, add, or drop statements. The pass percentage is total passes divided by everyone shown the statement, and the selection already required at least half of the group to be shown the statement and a pass rate of at least 20%.
         </instruction>
     </criticalInstructions>
@@ -88,7 +95,8 @@
                     </instruction>
                 </criticalInstructions>
                 <format>
-                    Participants showed [level_of_uncertainty] uncertainty, most often on
+                    Across the statements selected for this section, participants showed
+                    [level_of_uncertainty] uncertainty, most often on
                     [topic_with_highest_uncertainty]. These statements shared common features,
                     including [shared_feature_1] and [shared_feature_2], suggesting that
                     [interpretation_of_uncertainty_cause]. [Additional_insight_if_relevant].
@@ -248,6 +256,7 @@
 
     <validationRules>
         <rule>All claims about uncertainty must be grounded in the statements provided</rule>
+        <rule>Scope every uncertainty claim to the statements supplied. Never claim they are all statements or that the rest of the survey showed no uncertainty.</rule>
         <rule>Each claim requires at least one citation</rule>
         <rule>Citations must use provided format</rule>
         <rule>Multiple causes of uncertainty must be considered</rule>
