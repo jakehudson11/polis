@@ -1,0 +1,33 @@
+# Agora integration override — OPTIONAL, not part of the standalone stack.
+#
+# Polis is AGPL-3.0 and must run without Agora. This file is the only place
+# that couples the stack to Agora: it attaches polis-api / polis-delphi to the
+# external Agora network and points them at the Agora backend.
+#
+# Usage (dev):
+#   docker compose -f docker-compose.yml -f docker-compose.agora.yml up -d
+#
+# The Agora network must already exist (created by the Agora compose project):
+#   AGORA_NETWORK_NAME=agora-dev_agora-net   # default below
+#
+# `make` includes this file automatically when .env sets LLM_PROVIDER=agora.
+
+services:
+  polis-api:
+    environment:
+      - AGORA_BACKEND_URL=${AGORA_BACKEND_URL:-http://agora-backend:3000}
+      - LLM_PROVIDER=${LLM_PROVIDER:-agora}
+    networks:
+      agora-net: {}
+
+  polis-delphi:
+    environment:
+      - AGORA_BACKEND_URL=${AGORA_BACKEND_URL:-http://agora-backend:3000}
+      - LLM_PROVIDER=${LLM_PROVIDER:-agora}
+    networks:
+      agora-net: {}
+
+networks:
+  agora-net:
+    external: true
+    name: ${AGORA_NETWORK_NAME:-agora-dev_agora-net}

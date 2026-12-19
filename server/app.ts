@@ -74,6 +74,9 @@ import {
 import { handle_GET_reportExport } from "./src/routes/export";
 import { handle_GET_reportNarrative } from "./src/routes/reportNarrative";
 import { handle_POST_users_sync } from "./src/routes/userSync";
+import { handle_POST_internal_users_erase } from "./src/routes/userErasure";
+import { handle_POST_internal_users_export } from "./src/routes/userExport";
+import { handle_POST_internal_conversations_erase } from "./src/routes/conversationErasure";
 import {
   handle_POST_auth_deregister_jwt,
   handle_POST_joinWithInvite,
@@ -352,7 +355,8 @@ helpersInitialized.then(
     app.use(middleware_responseTime_start);
 
     app.use(redirectIfNotHttps);
-    app.use(express.bodyParser({ limit: '10mb' })); // Increased limit to handle large questionnaire responses
+    app.use(express.json({ limit: '10mb' })); // Increased limit to handle large questionnaire responses
+    app.use(express.urlencoded({ limit: '10mb' }));
     app.use(express.cookieParser()); // Add cookie parser to access req.cookies
     app.use(writeDefaultHead);
 
@@ -389,6 +393,9 @@ helpersInitialized.then(
     app.post("/api/v3/ai-config/provider-api-keys", moveToBody, handle_POST_ai_config_provider_api_keys);
     app.delete("/api/v3/ai-config/provider-api-keys/:id", handle_DELETE_ai_config_provider_api_keys);
     app.get("/api/v3/internal/conversationZid", handle_GET_internal_conversationZid);
+    app.post("/api/v3/internal/users/erase", handle_POST_internal_users_erase);
+    app.post("/api/v3/internal/users/export", handle_POST_internal_users_export);
+    app.post("/api/v3/internal/conversations/erase", handle_POST_internal_conversations_erase);
 
     ////////////////////////////////////////////
     ////////////////////////////////////////////

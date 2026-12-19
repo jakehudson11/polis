@@ -37,21 +37,29 @@ Polis is a platform for gathering feedback and opinions from large groups. It us
 Polis consists of several services:
 
 - **Server** (Node.js/TypeScript): Core API for conversations, comments, and votes
-- **Math** (Clojure): PCA-based clustering and statistical analysis  
+- **Math** (Clojure): PCA-based clustering and statistical analysis
 - **Delphi** (Python): AI-powered analysis, group creation, spatial visualizations
-- **Client-Admin**: Admin dashboard for conversation management
-- **Client-Participation**: Public-facing voting interface
-- **Client-Participation-Alpha**: Next-generation participation UI
-- **Client-Report**: Report generation and visualization
+- **File Server** (Node.js): Builds and serves the classic web UIs; polis-api reverse-proxies to it
+- **Client-Participation-Alpha** (Astro, optional): Next-generation participation UI on port 4321
+
+The classic front-end bundles are compiled inside the file-server image, so they
+do not run as separate containers:
+
+- **Client-Admin**: Admin dashboard (`/signin`, `/conversations`, `/m/:id`, ...)
+- **Client-Participation**: Public-facing voting interface (`/`)
+- **Client-Report**: Report generation and visualization (`/report/:id`)
+
+The default stack is fully standalone: it has no Agora-only network or services.
+The optional Agora integration lives in `docker-compose.agora.yml`.
 
 ## Getting Started
 
 ### Prerequisites
 
-- Docker & Docker Compose
-- PostgreSQL database
-- (Optional) OpenAI API key for seed comment generation
-- (Optional) Anthropic API key for Delphi AI analysis
+- Docker & Docker Compose v2
+- (Optional) OpenAI/Anthropic API key for AI features
+
+PostgreSQL and DynamoDB Local are included in the compose stack.
 
 ### Quick Start
 
@@ -64,19 +72,38 @@ cd polis
 2. **Configure environment**
 ```bash
 cp example.env .env
-# Edit .env with your configuration
+# Required: set POLIS_JWT_SECRET and POLIS_DB_ENCRYPTION_KEY (>= 32 chars).
+# Generate each with: openssl rand -base64 48
 ```
 
-3. **Start services**
+3. **Start the core services**
 ```bash
-docker-compose up
+docker compose up -d
 ```
 
-> **Note**: `docker compose up` starts the API-only stack. Add `docker compose --profile clients up` to also run the four web client UIs (client-admin, client-participation, client-participation-alpha, client-report).
+4. **Start the web front end**
+```bash
+docker compose --profile clients up -d --build
+```
 
-4. **Access the platform**
-- API: http://localhost:5000
-- Admin: http://localhost:8080
+This builds `polis-file-server` (admin + participation + report bundles) and the
+optional next-gen `client-participation-alpha`; the first build takes a while.
+
+5. **Access the platform**
+- Participation UI: http://localhost:5000/home
+- Admin UI: http://localhost:5000/signin (requires OIDC; set the `AUTH_*` variables in `.env`)
+- Report UI: http://localhost:5000/report/&lt;zid&gt;
+- Next-gen UI (alpha): http://localhost:4321
+- API: http://localhost:5000/api/v3
+
+> **Optional services**
+> - `docker compose --profile s3 up -d` adds the bundled MinIO. Its published
+>   images require registry authentication; otherwise point `AWS_S3_ENDPOINT`
+>   at any external S3-compatible storage. Delphi runs without S3, but
+>   visualization uploads will fail.
+> - Agora integration is opt-in:
+>   `docker compose -f docker-compose.yml -f docker-compose.agora.yml up -d`
+>   (`make` includes it automatically when `.env` sets `LLM_PROVIDER=agora`).
 
 ## API Documentation
 
@@ -120,8 +147,9 @@ POST /api/v3/auth/token
 **Core Polis**
 ```bash
 DATABASE_URL=postgresql://user:password@localhost:5432/polis
-POLIS_JWT_SECRET=your-secret-key
-POLIS_INTERNAL_PROXY_SECRET=your-internal-proxy-secret
+POLIS_JWT_SECRET=your-secret-key            # required
+POLIS_DB_ENCRYPTION_KEY=<at least 32 chars> # required
+POLIS_INTERNAL_PROXY_SECRET=your-internal-proxy-secret  # only for trusted proxies
 ```
 
 `POLIS_INTERNAL_PROXY_SECRET` enables a trusted proxy (for example, Agora backend)

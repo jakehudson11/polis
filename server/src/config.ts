@@ -71,7 +71,7 @@ export default {
     return val;
   },
 
-  agoraBackendUrl: process.env.AGORA_BACKEND_URL || 'http://agora-backend:3000',
+  agoraBackendUrl: process.env.AGORA_BACKEND_URL || '',
   polisInternalProxySecret: process.env.POLIS_INTERNAL_PROXY_SECRET || '',
 
   adminEmailDataExport: process.env.ADMIN_EMAIL_DATA_EXPORT as string,

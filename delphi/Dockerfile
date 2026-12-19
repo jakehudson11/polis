@@ -103,7 +103,8 @@ CMD ["bash", "-c", "\
   \
   if [ -n \"${DYNAMODB_ENDPOINT}\" ]; then \
     echo 'DYNAMODB_ENDPOINT is set, assuming local/dev environment. Running additional local setup scripts...'; \
-    echo 'Setting up MinIO bucket...' && python setup_minio.py && \
+    echo 'Setting up MinIO bucket (optional)...'; \
+    python setup_minio.py || echo 'WARNING: MinIO/S3 setup failed; continuing without visualization storage. Set AWS_S3_ENDPOINT to enable it.'; \
     echo 'Starting job poller without ddtrace...' && \
     python scripts/job_poller.py --interval=2; \
   else \

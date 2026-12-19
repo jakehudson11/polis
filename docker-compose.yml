@@ -1,13 +1,18 @@
 # Polis Standalone - Docker Compose Configuration
-# 
-# This configuration runs all Polis services:
+#
+# This is the standalone (no Agora) stack. It runs:
 # - Polis API Server
 # - Math Service (Clojure clustering)
 # - Delphi Service (Python AI analysis)
 # - PostgreSQL Database
-# - Client Applications
+# - DynamoDB Local (Delphi job queue)
+# - Optional: MinIO/S3 (`--profile s3`), web front end (`--profile clients`)
+#
+# Agora integration is opt-in via the override file:
+#   docker compose -f docker-compose.yml -f docker-compose.agora.yml up -d
+# The base file must never require Agora-only networks or services: Polis is
+# AGPL-3.0 and has to remain independently installable.
 
-version: '3.8'
 name: polis
 
 services:
@@ -36,9 +41,10 @@ services:
       # Database
       - DATABASE_URL=${DATABASE_URL}
       - DATABASE_SSL=${DATABASE_SSL:-false}
-      
-      - AGORA_BACKEND_URL=${AGORA_BACKEND_URL:-http://agora-backend:3000}
-      
+
+      # Set by docker-compose.agora.yml when the Agora integration is enabled.
+      - AGORA_BACKEND_URL=${AGORA_BACKEND_URL:-}
+
       # JWT Configuration
       - POLIS_JWT_SECRET=${POLIS_JWT_SECRET}
       - POLIS_JWT_ISSUER=${POLIS_JWT_ISSUER:-https://pol.is/}
@@ -46,8 +52,9 @@ services:
       - POLIS_INTERNAL_PROXY_SECRET=${POLIS_INTERNAL_PROXY_SECRET}
       - POLIS_DB_ENCRYPTION_KEY=${POLIS_DB_ENCRYPTION_KEY:?POLIS_DB_ENCRYPTION_KEY must be set}
       
-      # AI Services (Optional)
-      - LLM_PROVIDER=${LLM_PROVIDER:-agora}
+      # AI Services (Optional). Empty means Polis uses its own configured
+      # providers; `agora` requires docker-compose.agora.yml.
+      - LLM_PROVIDER=${LLM_PROVIDER:-}
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
       - ANTHROPIC_MODEL=${ANTHROPIC_MODEL}
       - OPENAI_API_KEY=${OPENAI_API_KEY}
@@ -109,8 +116,8 @@ services:
     ports:
       - "${API_SERVER_PORT:-5000}:5000"
     networks:
-      - polis-net
-      - agora-net
+      polis-net: {}
+      # agora-net is attached by docker-compose.agora.yml only.
     depends_on:
       - polis-postgres
 
@@ -155,15 +162,16 @@ services:
       - DATABASE_PASSWORD=${POSTGRES_PASSWORD}
       - DATABASE_SSL_MODE=${DATABASE_SSL_MODE:-disable}
       
-      # AI Services
-      - LLM_PROVIDER=${LLM_PROVIDER:-agora}
+      # AI Services. Empty LLM_PROVIDER lets Delphi pick its local provider
+      # (anthropic by default); `agora` requires docker-compose.agora.yml.
+      - LLM_PROVIDER=${LLM_PROVIDER:-}
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
       - ANTHROPIC_MODEL=${ANTHROPIC_MODEL}
       - OPENAI_API_KEY=${OPENAI_API_KEY}
       - OPENAI_MODEL=${OPENAI_MODEL}
-      
-      # Agora Backend Integration
-      - AGORA_BACKEND_URL=${AGORA_BACKEND_URL:-http://agora-backend:3000}
+
+      # Agora Backend Integration (set by docker-compose.agora.yml)
+      - AGORA_BACKEND_URL=${AGORA_BACKEND_URL:-}
       - POLIS_INTERNAL_PROXY_SECRET=${POLIS_INTERNAL_PROXY_SECRET}
       # Prefer the volume-mounted package in /app over the baked site-packages copy
       - PYTHONPATH=/app
@@ -187,12 +195,13 @@ services:
       - MAX_WORKERS=${MAX_WORKERS:-3}
       - INSTANCE_SIZE=${INSTANCE_SIZE:-default}
     networks:
-      - polis-net
-      - agora-net
+      polis-net: {}
+      # agora-net is attached by docker-compose.agora.yml only.
     depends_on:
       - polis-postgres
       - dynamodb-local
-      - minio
+      # minio is optional (profile `s3`); Delphi starts without it and only
+      # visualization uploads need S3.
     deploy:
       resources:
         limits:
@@ -224,6 +233,7 @@ services:
     image: amazon/dynamodb-local:latest
     user: root
     container_name: dynamodb-local
+    restart: unless-stopped
     command: "-jar DynamoDBLocal.jar -sharedDb -dbPath /data"
     ports:
       - "8000:8000"
@@ -236,12 +246,15 @@ services:
 
   # MinIO (S3-compatible storage for Delphi)
   minio:
-    # quay.io, NOT Docker Hub: docker.io/minio/minio was removed/gated
-    # upstream (mid-Sept 2026) and `docker compose pull` now fails with
-    # `pull access denied for minio/minio`. Official registry, same project.
-    # Keep the floating tag: the running volume may carry metadata newer than
-    # a pinned release, and MinIO refuses to start against newer on-disk formats.
-    image: quay.io/minio/minio:latest
+    # OPTIONAL (profile `s3`). MinIO's published images are gated upstream
+    # (Docker Hub denies anonymous pulls and quay.io returns 401), so the
+    # standalone install must come up without this service. Enable it with
+    # `--profile s3` when you have registry access, or point Delphi at any
+    # external S3-compatible endpoint via AWS_S3_ENDPOINT instead.
+    # Override MINIO_IMAGE to use a mirrored/private image.
+    image: ${MINIO_IMAGE:-quay.io/minio/minio:latest}
+    profiles:
+      - s3
     container_name: minio
     command: server /data --console-address ":9001"
     restart: unless-stopped
@@ -260,44 +273,6 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
-
-  # Client: Admin Dashboard
-  client-admin:
-    build:
-      context: ./client-admin
-      dockerfile: Dockerfile
-    image: polis/client-admin:latest
-    container_name: polis-client-admin
-    restart: unless-stopped
-    environment:
-      - API_SERVER_URL=${API_SERVER_URL:-http://polis-api:5000}
-    ports:
-      - "8080:8080"
-    profiles:
-      - clients
-    networks:
-      - polis-net
-    depends_on:
-      - polis-api
-
-  # Client: Participation Interface
-  client-participation:
-    build:
-      context: ./client-participation
-      dockerfile: Dockerfile
-    image: polis/client-participation:latest
-    container_name: polis-client-participation
-    restart: unless-stopped
-    environment:
-      - API_SERVER_URL=${API_SERVER_URL:-http://polis-api:5000}
-    ports:
-      - "8081:8080"
-    profiles:
-      - clients
-    networks:
-      - polis-net
-    depends_on:
-      - polis-api
 
   # Client: Next-Gen Participation (Alpha)
   client-participation-alpha:
@@ -327,25 +302,13 @@ services:
     depends_on:
       - polis-api
 
-  # Client: Report Generation
-  client-report:
-    build:
-      context: ./client-report
-      dockerfile: Dockerfile
-    image: polis/client-report:latest
-    container_name: polis-client-report
-    restart: unless-stopped
-    environment:
-      - API_SERVER_URL=${API_SERVER_URL:-http://polis-api:5000}
-    ports:
-      - "8082:8080"
-    profiles:
-      - clients
-    networks:
-      - polis-net
-    depends_on:
-      - polis-api
-
+  # Classic front end: this one service builds AND serves the admin,
+  # participation and report UIs. Their bundles are compiled inside the
+  # file-server image, so there are deliberately no separate client
+  # containers. polis-api reverse-proxies to it (STATIC_FILES_HOST=file-server):
+  #   participation -> http://localhost:5000/
+  #   admin         -> http://localhost:5000/signin, /conversations, /m/:id
+  #   report        -> http://localhost:5000/report/:id, /stats/:id
   # Static file server: serves the built admin/participation/report assets
   # to the polis-api reverse-proxy (STATIC_FILES_HOST=file-server). This is
   # what makes the classic participation UI work at http://localhost:5000/.
@@ -385,9 +348,6 @@ services:
 networks:
   polis-net:
     driver: bridge
-  agora-net:
-    external: true
-    name: ${AGORA_NETWORK_NAME:-agora-dev_agora-net}
 
 volumes:
   polis-postgres-data:

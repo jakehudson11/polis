@@ -3,8 +3,8 @@ import Config from '../config';
 
 // ─── Config ────────────────────────────────────────────────
 
-const agoraBackendUrl = Config.agoraBackendUrl || process.env.AGORA_BACKEND_URL || 'http://agora-backend:3000';
-const polisInternalProxySecret = Config.polisInternalProxySecret || process.env.POLIS_INTERNAL_PROXY_SECRET || '';
+const agoraBackendUrl = Config.agoraBackendUrl || '';
+const polisInternalProxySecret = Config.polisInternalProxySecret || '';
 
 // ─── Types ─────────────────────────────────────────────────
 
@@ -37,6 +37,7 @@ interface ModelConfig {
  */
 export async function logAiUsage(params: LogAiUsageParams): Promise<void> {
   try {
+    if (!agoraBackendUrl) return;
     const { use_case, model, provider, input_tokens, output_tokens, deliberation_id, admin_user_id, origin, error_type } = params;
 
     const response = await fetch(`${agoraBackendUrl}/api/v1/internal/ai-usage`, {
@@ -92,6 +93,7 @@ export async function getModelConfig(useCaseKey: string): Promise<ModelConfig | 
  */
 export async function mapConversationToDeliberation(zid: number): Promise<string | null> {
   try {
+    if (!agoraBackendUrl) return null;
     const response = await fetch(
       `${agoraBackendUrl}/api/v1/internal/deliberation-by-zid/${zid}`,
       { headers: { 'x-polis-internal-key': polisInternalProxySecret } }
@@ -114,6 +116,7 @@ export async function mapConversationToDeliberation(zid: number): Promise<string
  */
 export async function getAdminForDeliberation(deliberationId: string): Promise<number | null> {
   try {
+    if (!agoraBackendUrl) return null;
     const response = await fetch(
       `${agoraBackendUrl}/api/v1/internal/deliberations/${encodeURIComponent(deliberationId)}/admin`,
       { headers: { 'x-polis-internal-key': polisInternalProxySecret } }

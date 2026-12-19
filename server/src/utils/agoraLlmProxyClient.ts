@@ -322,7 +322,7 @@ export async function callViaAgoraProxy(params: AgoraLlmProxyParams): Promise<Ag
     );
   }
 
-  const baseUrl = (Config.agoraBackendUrl || 'http://agora-backend:3000').replace(/\/+$/, '');
+  const baseUrl = (Config.agoraBackendUrl || '').replace(/\/+$/, '');
   const endpoint = `${baseUrl}/api/v1/internal/llm`;
 
   // Agora trusts ONLY this signed header for budget attribution (audit

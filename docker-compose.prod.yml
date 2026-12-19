@@ -57,6 +57,11 @@ services:
     # No host-published ports in prod — reachable via the shared docker network
     # and the reverse proxy (Caddy), same as the Agora backend.
     ports: !reset []
+    # The base file is standalone and only attaches polis-net. Prod replaces
+    # that with the external Agora network so Caddy / agora-backend can reach
+    # polis-api and so polis-api can reach the prod postgres/minio services.
+    networks: !override
+      agora-net: {}
     environment:
       # Required secrets — no dev defaults / fallbacks
       - DATABASE_URL=${DATABASE_URL:?DATABASE_URL must be set}
@@ -112,6 +117,16 @@ services:
     # Pull the CI-built image from GHCR (POLIS_IMAGE_TAG pins a specific
     # build, defaults to latest).
     image: ghcr.io/jakehudson11/polis-delphi:${POLIS_IMAGE_TAG:-latest}
+    # Base file is standalone and no longer depends on minio; in prod the
+    # poller's setup_minio.py step needs it, so restore the startup ordering.
+    depends_on: !override
+      - polis-postgres
+      - dynamodb-local
+      - minio
+    # All prod dependencies (postgres, dynamodb, minio, agora-backend) live on
+    # the external Agora network.
+    networks: !override
+      agora-net: {}
     environment:
       - DATABASE_URL=${DATABASE_URL:?DATABASE_URL must be set}
       - POLIS_INTERNAL_PROXY_SECRET=${POLIS_INTERNAL_PROXY_SECRET:?POLIS_INTERNAL_PROXY_SECRET must be set}
@@ -254,6 +269,9 @@ services:
 
   # --- minio ---------------------------------------------------------------
   minio:
+    # Base file gates minio behind the optional `s3` profile (its published
+    # images are gated upstream). Prod runs MinIO, so clear the profile gate.
+    profiles: !reset
     # No host publish of 9000/9001 in prod
     ports: !reset []
     # Base attaches minio to polis-net only; prod replaces that with the
@@ -266,6 +284,8 @@ services:
     # minio-data named volume inherited (persistence kept)
 
 networks:
+  # The base file is standalone; this override is what makes prod
+  # Agora-coupled. Services are moved onto this network explicitly above.
   agora-net:
     external: true
     name: ${AGORA_NETWORK_NAME:-agora-prod_agora-net}

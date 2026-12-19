@@ -29,12 +29,18 @@ define get_env_vars
 	$(eval export LOCAL_SERVICES_DOCKER = $(call parse_env_bool,$(LOCAL_SERVICES_DOCKER_RAW)))
 	$(eval USE_PRODCLONE_RAW = $(shell echo $(call parse_env_value,USE_PRODCLONE) | tr '[:upper:]' '[:lower:]'))
 	$(eval USE_PRODCLONE = $(call parse_env_bool,$(USE_PRODCLONE_RAW)))
+	$(eval export LLM_PROVIDER = $(call parse_env_value,LLM_PROVIDER))
+	$(eval CLIENTS_DOCKER_RAW = $(shell echo $(call parse_env_value,CLIENTS_DOCKER) | tr '[:upper:]' '[:lower:]'))
+	$(eval export CLIENTS_DOCKER = $(if $(filter true,$(CLIENTS_DOCKER_RAW)),true,false))
 	$(eval export DB_INIT_MODE = $(if $(filter true,$(USE_PRODCLONE)),pdb,db))
 	$(eval export POSTGRES_VOLUME = $(if $(filter true,$(USE_PRODCLONE)),prodclone_data,postgres_data))
 	# Only set COMPOSE_FILE_ARGS if not already set by environment-specific targets
 	$(eval COMPOSE_FILE_ARGS ?= -f docker-compose.yml)
-	$(eval COMPOSE_FILE_ARGS += $(if $(POSTGRES_DOCKER),--profile postgres,))
-	$(eval COMPOSE_FILE_ARGS += $(if $(LOCAL_SERVICES_DOCKER),--profile local-services,))
+	$(eval COMPOSE_FILE_ARGS += $(if $(filter true,$(POSTGRES_DOCKER)),--profile postgres,))
+	$(eval COMPOSE_FILE_ARGS += $(if $(filter true,$(LOCAL_SERVICES_DOCKER)),--profile local-services --profile s3,))
+	# Agora integration is an explicit opt-in override; the base stack is standalone.
+	$(eval COMPOSE_FILE_ARGS += $(if $(filter agora,$(LLM_PROVIDER)),-f docker-compose.agora.yml,))
+	$(eval COMPOSE_FILE_ARGS += $(if $(filter true,$(CLIENTS_DOCKER)),--profile clients,))
 endef
 
 # Support for detached mode
@@ -53,11 +59,16 @@ define setup_env
 	$(eval LOCAL_SERVICES_DOCKER = $(call parse_env_bool,$(LOCAL_SERVICES_DOCKER_RAW)))
 	$(eval USE_PRODCLONE_RAW = $(shell echo $(call parse_env_value,USE_PRODCLONE) | tr '[:upper:]' '[:lower:]'))
 	$(eval USE_PRODCLONE = $(call parse_env_bool,$(USE_PRODCLONE_RAW)))
+	$(eval LLM_PROVIDER = $(call parse_env_value,LLM_PROVIDER))
+	$(eval CLIENTS_DOCKER_RAW = $(shell echo $(call parse_env_value,CLIENTS_DOCKER) | tr '[:upper:]' '[:lower:]'))
+	$(eval CLIENTS_DOCKER = $(if $(filter true,$(CLIENTS_DOCKER_RAW)),true,false))
 	$(eval DB_INIT_MODE = $(if $(filter true,$(USE_PRODCLONE)),pdb,db))
 	$(eval POSTGRES_VOLUME = $(if $(filter true,$(USE_PRODCLONE)),prodclone_data,postgres_data))
 	$(eval COMPOSE_FILE_ARGS = $(2))
-	$(eval COMPOSE_FILE_ARGS += $(if $(POSTGRES_DOCKER),--profile postgres,))
-	$(eval COMPOSE_FILE_ARGS += $(if $(LOCAL_SERVICES_DOCKER),--profile local-services,))
+	$(eval COMPOSE_FILE_ARGS += $(if $(filter true,$(POSTGRES_DOCKER)),--profile postgres,))
+	$(eval COMPOSE_FILE_ARGS += $(if $(filter true,$(LOCAL_SERVICES_DOCKER)),--profile local-services --profile s3,))
+	$(eval COMPOSE_FILE_ARGS += $(if $(filter agora,$(LLM_PROVIDER)),-f docker-compose.agora.yml,))
+	$(eval COMPOSE_FILE_ARGS += $(if $(filter true,$(CLIENTS_DOCKER)),--profile clients,))
 endef
 
 # Function to open psql shell
@@ -81,6 +92,9 @@ echo_vars:
 	@echo USE_PRODCLONE=${USE_PRODCLONE}
 	@echo DB_INIT_MODE=${DB_INIT_MODE}
 	@echo POSTGRES_VOLUME=${POSTGRES_VOLUME}
+	@echo LLM_PROVIDER=${LLM_PROVIDER}
+	@echo CLIENTS_DOCKER=${CLIENTS_DOCKER}
+	@echo COMPOSE_FILE_ARGS=${COMPOSE_FILE_ARGS}
 	@echo TAG=${TAG}
 
 pull: echo_vars ## Pull most recent Docker container builds (nightlies)
@@ -88,6 +102,9 @@ pull: echo_vars ## Pull most recent Docker container builds (nightlies)
 
 start: echo_vars ## Start all Docker containers
 	docker compose ${COMPOSE_FILE_ARGS} --env-file ${ENV_FILE} up ${DETACH_ARG}
+
+start-clients: echo_vars ## Start all containers including the web front end (file-server + alpha)
+	docker compose ${COMPOSE_FILE_ARGS} --env-file ${ENV_FILE} --profile clients up ${DETACH_ARG}
 
 stop: echo_vars ## Stop all Docker containers
 	docker compose ${COMPOSE_FILE_ARGS} --env-file ${ENV_FILE} down
